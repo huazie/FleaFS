@@ -126,7 +126,7 @@ public class FleaUploadSVImpl implements IFleaUploadSV, IFleaFileCategoryLocator
         String token = FleaLibUtil.getSplitLibSeqValue("SEQ", String.class);
 
         Object obj = new Object() {};
-        LOGGER.debug1(obj, "上传鉴权，token = {}", token);
+        LOGGER.debug1(obj, "上传鉴权，token = {}", FleaFSUtils.maskToken(token));
 
         FleaFSCheck.checkBlank1(input.getFileName(), FleaFSEntityConstants.FileInfoEntityConstants.E_FILE_NAME);
 
@@ -167,7 +167,7 @@ public class FleaUploadSVImpl implements IFleaUploadSV, IFleaFileCategoryLocator
         FleaFSCheck.checkBlank1(token, "上传鉴权令牌(token)");
 
         Object obj = new Object() {};
-        LOGGER.debug1(obj, "文件上传，token = {}", token);
+        LOGGER.debug1(obj, "文件上传，token = {}", FleaFSUtils.maskToken(token));
 
         // 根据token查询有效的Flea鉴权信息
         FleaTokenInfo fleaTokenInfo = this.fleaTokenInfoSV.queryValidFleaTokenInfo(token);

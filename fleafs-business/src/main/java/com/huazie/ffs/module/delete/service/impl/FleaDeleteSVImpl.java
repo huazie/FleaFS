@@ -124,7 +124,7 @@ public class FleaDeleteSVImpl implements IFleaDeleteSV, IFleaFileCategoryLocator
         extendMap.put(FleaFSEntityConstants.E_EXPIRY_DATE, expiryDate);
         fleaTokenInfoSV.saveFleaTokenInfo(token, fileId, categoryId, OperateTypeEnum.DELETE, extendMap);
 
-        LOGGER.debug1(obj, "删除鉴权，token = {}", token);
+        LOGGER.debug1(obj, "删除鉴权，token = {}", FleaFSUtils.maskToken(token));
 
         OutputDeleteAuthInfo output = new OutputDeleteAuthInfo();
         output.setToken(token);
@@ -141,7 +141,7 @@ public class FleaDeleteSVImpl implements IFleaDeleteSV, IFleaFileCategoryLocator
         FleaFSCheck.checkBlank1(token, "删除鉴权令牌(token)");
 
         Object obj = new Object() {};
-        LOGGER.debug1(obj, "文件删除，token = {}", token);
+        LOGGER.debug1(obj, "文件删除，token = {}", FleaFSUtils.maskToken(token));
 
         // 根据token查询有效的Flea鉴权信息
         FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.queryValidFleaTokenInfo(token);

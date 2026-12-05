@@ -138,7 +138,7 @@ public class FleaUpdateSVImpl implements IFleaUpdateSV, IFleaFileCategoryLocator
         extendMap.put(FleaFSEntityConstants.E_EXPIRY_DATE, expiryDate);
         fleaTokenInfoSV.saveFleaTokenInfo(token, fileId, categoryId, OperateTypeEnum.UPDATE, extendMap);
 
-        LOGGER.debug1(obj, "更新鉴权，token = {}", token);
+        LOGGER.debug1(obj, "更新鉴权，token = {}", FleaFSUtils.maskToken(token));
 
         OutputUpdateAuthInfo output = new OutputUpdateAuthInfo();
         output.setToken(token);
@@ -155,7 +155,7 @@ public class FleaUpdateSVImpl implements IFleaUpdateSV, IFleaFileCategoryLocator
         FleaFSCheck.checkBlank1(token, "更新鉴权令牌(token)");
 
         Object obj = new Object() {};
-        LOGGER.debug1(obj, "文件更新，token = {}", token);
+        LOGGER.debug1(obj, "文件更新，token = {}", FleaFSUtils.maskToken(token));
 
         // 根据token查询有效的Flea鉴权信息
         FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.queryValidFleaTokenInfo(token);

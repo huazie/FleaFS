@@ -130,7 +130,7 @@ public class FleaDownloadSVImpl implements IFleaDownloadSV, IFleaFileCategoryLoc
         extendMap.put(FleaFSEntityConstants.E_EXPIRY_DATE, expiryDate);
         fleaTokenInfoSV.saveFleaTokenInfo(token, fileId, categoryId, OperateTypeEnum.DOWNLOAD, extendMap);
 
-        LOGGER.debug1(obj, "下载鉴权，token = {}", token);
+        LOGGER.debug1(obj, "下载鉴权，token = {}", FleaFSUtils.maskToken(token));
 
         OutputDownloadAuthInfo output = new OutputDownloadAuthInfo();
         output.setToken(token);
@@ -147,7 +147,7 @@ public class FleaDownloadSVImpl implements IFleaDownloadSV, IFleaFileCategoryLoc
         FleaFSCheck.checkBlank1(token, "下载鉴权令牌(token)");
 
         Object obj = new Object() {};
-        LOGGER.debug1(obj, "文件下载，token = {}", token);
+        LOGGER.debug1(obj, "文件下载，token = {}", FleaFSUtils.maskToken(token));
 
         // 根据token查询有效的Flea鉴权信息
         FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.queryValidFleaTokenInfo(token);

@@ -57,6 +57,12 @@
 		<layout class="com.huazie.fleaframework.common.log4j.FleaPatternLayout">
 			<param name="ConversionPattern" value="%d (%A:%a) %-5p %t [%l] - %m%n" />
 		</layout>
+		<!--落盘只保留 info 及以上，debug 仅供控制台调试，避免调试明细长期驻留日志文件-->
+		<filter class="org.apache.log4j.varia.LevelRangeFilter">
+			<param name="levelMin" value="info" />
+			<param name="levelMax" value="fatal" />
+			<param name="AcceptOnMatch" value="true" />
+		</filter>
     </appender>
 
 	<logger name="org.springframework">
