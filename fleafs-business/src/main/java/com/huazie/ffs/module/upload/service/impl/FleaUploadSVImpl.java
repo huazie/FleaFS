@@ -16,6 +16,7 @@ import com.huazie.ffs.common.FileSizeUnitEnum;
 import com.huazie.ffs.common.OperateTypeEnum;
 import com.huazie.ffs.common.util.EncryptionUtils;
 import com.huazie.ffs.common.util.FastDFSClient;
+import com.huazie.ffs.common.util.FleaFSContext;
 import com.huazie.ffs.common.util.FileUtils;
 import com.huazie.ffs.module.auth.common.IFleaFileCategoryLocator;
 import com.huazie.ffs.module.search.service.interfaces.IFleaFileIndexSV;
@@ -125,11 +126,14 @@ public class FleaUploadSVImpl implements IFleaUploadSV, IFleaFileCategoryLocator
         String token = FleaLibUtil.getSplitLibSeqValue("SEQ", String.class);
 
         Object obj = new Object() {};
-        LOGGER.debug1(obj, "上传鉴权，token = {}", token);
+        LOGGER.debug1(obj, "上传鉴权，token = {}", FleaFSUtils.maskToken(token));
 
         FleaFSCheck.checkBlank1(input.getFileName(), FleaFSEntityConstants.FileInfoEntityConstants.E_FILE_NAME);
 
         Map<String, Object> extendMap = new HashMap<>();
+        // 归属账户取自请求上下文，写入文件信息后作为检索归属过滤依据
+        extendMap.put(FleaFSEntityConstants.FileInfoEntityConstants.E_USER_ID, FleaFSContext.getAccountId());
+        extendMap.put(FleaFSEntityConstants.FileInfoEntityConstants.E_SYSTEM_USER_ID, FleaFSContext.getSystemAccountId());
         // 预生成文件信息
         String fileId = fleaFileInfoSV.preSaveFleaFileInfo(token, input.getFileName(), extendMap);
 
@@ -163,7 +167,7 @@ public class FleaUploadSVImpl implements IFleaUploadSV, IFleaFileCategoryLocator
         FleaFSCheck.checkBlank1(token, "上传鉴权令牌(token)");
 
         Object obj = new Object() {};
-        LOGGER.debug1(obj, "文件上传，token = {}", token);
+        LOGGER.debug1(obj, "文件上传，token = {}", FleaFSUtils.maskToken(token));
 
         // 根据token查询有效的Flea鉴权信息
         FleaTokenInfo fleaTokenInfo = this.fleaTokenInfoSV.queryValidFleaTokenInfo(token);

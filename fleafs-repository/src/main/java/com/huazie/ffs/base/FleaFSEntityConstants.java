@@ -52,6 +52,14 @@ public final class FleaFSEntityConstants extends FleaEntityConstants {
          * 文件名称
          */
         public static final String E_FILE_NAME = "fileName";
+        /**
+         * 操作用户编号
+         */
+        public static final String E_USER_ID = "userId";
+        /**
+         * 系统用户编号
+         */
+        public static final String E_SYSTEM_USER_ID = "systemUserId";
     }
 
     /**

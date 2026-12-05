@@ -27,7 +27,7 @@ import java.util.Date;
  */
 @Getter
 @Setter
-@ToString
+@ToString(exclude = "tokenId") // 鉴权令牌不得随框架日志落盘
 @Entity
 @Table(name = "flea_token_info")
 public class FleaTokenInfo extends FleaEntity {

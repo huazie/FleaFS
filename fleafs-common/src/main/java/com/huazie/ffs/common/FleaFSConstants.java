@@ -144,6 +144,14 @@ public final class FleaFSConstants {
          */
         public static final String FIELD_FILE_ID = "fileId";
         /**
+         * 文档字段：操作用户编号【上传时的操作账户，检索归属过滤依据】
+         */
+        public static final String FIELD_USER_ID = "userId";
+        /**
+         * 文档字段：系统用户编号【上传时的系统账户】
+         */
+        public static final String FIELD_SYSTEM_USER_ID = "systemUserId";
+        /**
          * 文档字段：文件名称
          */
         public static final String FIELD_FILE_NAME = "fileName";

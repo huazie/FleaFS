@@ -23,6 +23,15 @@ public class FleaFSUtils {
 
     private static final FleaLogger LOGGER = FleaLoggerProxy.getProxyInstance(FleaFSUtils.class);
 
+    /** Token 脱敏后保留的首部字符数 */
+    private static final int TOKEN_MASK_HEAD = 6;
+
+    /** Token 脱敏后保留的尾部字符数 */
+    private static final int TOKEN_MASK_TAIL = 4;
+
+    /** Token 脱敏占位符 */
+    private static final String TOKEN_MASK = "****";
+
     private static volatile FleaConfigDataSpringBean configBean;
 
     private static FleaConfigDataSpringBean getConfigBean() {
@@ -67,6 +76,24 @@ public class FleaFSUtils {
             LOGGER.error1(new Object(){}, "获取Token失效配置异常", e);
         }
         return minutes;
+    }
+
+    /**
+     * Token 脱敏，仅保留首尾字符用于日志关联，避免鉴权令牌明文落盘
+     *
+     * @param token 原始 Token
+     * @return 脱敏后的 Token；长度不足以保留首尾时整体脱敏
+     * @since 1.0.0
+     */
+    public static String maskToken(String token) {
+        if (StringUtils.isBlank(token)) {
+            return token;
+        }
+        int length = token.length();
+        if (length <= TOKEN_MASK_HEAD + TOKEN_MASK_TAIL) {
+            return TOKEN_MASK;
+        }
+        return token.substring(0, TOKEN_MASK_HEAD) + TOKEN_MASK + token.substring(length - TOKEN_MASK_TAIL);
     }
 
     /**

@@ -33,7 +33,7 @@ import java.util.Date;
  */
 @Getter
 @Setter
-@ToString
+@ToString(exclude = "secretKey") // 密钥不得随框架日志落盘
 @Entity
 @Table(name = "flea_file_version")
 public class FleaFileVersion extends FleaEntity {
