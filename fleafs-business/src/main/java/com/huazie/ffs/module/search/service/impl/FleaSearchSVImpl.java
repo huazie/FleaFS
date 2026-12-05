@@ -15,6 +15,7 @@ import com.huazie.fleaframework.common.util.DateUtils;
 import com.huazie.fleaframework.common.util.ExceptionUtils;
 import com.huazie.fleaframework.common.util.StringUtils;
 import com.huazie.ffs.common.exceptions.FleaFSException;
+import com.huazie.ffs.common.util.FleaFSContext;
 import org.elasticsearch.action.search.SearchRequest;
 import org.elasticsearch.action.search.SearchResponse;
 import org.elasticsearch.client.RequestOptions;
@@ -33,7 +34,7 @@ import java.util.Map;
 
 /**
  * Flea搜索服务实现类，基于ElasticSearch实现文件搜索
- * <p> 检索范围：状态为使用中的文件；支持文件名称关键词模糊匹配、文件类型精确过滤，按创建日期倒序分页返回
+ * <p> 检索范围：当前操作账户上传且状态为使用中的文件；支持文件名称关键词模糊匹配、文件类型精确过滤，按创建日期倒序分页返回
  *
  * @author huazie
  * @version 1.0.0
@@ -49,13 +50,18 @@ public class FleaSearchSVImpl implements IFleaSearchSV {
         int pageNum = input.getPageNum();
         int pageSize = input.getPageSize();
 
+        // 归属过滤：仅检索当前操作账户自己上传的文件，未绑定身份时不放行
+        Long accountId = FleaFSContext.getAccountId();
+        FleaFSCheck.checkEmpty(accountId, "检索归属身份");
+
         try {
             RestHighLevelClient client = FleaESClientHolder.getClient();
 
             // 构造查询条件：仅检索使用中的文件
             BoolQueryBuilder boolQuery = QueryBuilders.boolQuery()
                     .filter(QueryBuilders.termQuery(FleaFSConstants.SearchConstants.FIELD_FILE_STATE,
-                            FileStateEnum.FILE_IN_USE.getState()));
+                            FileStateEnum.FILE_IN_USE.getState()))
+                    .filter(QueryBuilders.termQuery(FleaFSConstants.SearchConstants.FIELD_USER_ID, accountId));
 
             // 文件名称关键词模糊匹配
             String fileName = input.getFileName();

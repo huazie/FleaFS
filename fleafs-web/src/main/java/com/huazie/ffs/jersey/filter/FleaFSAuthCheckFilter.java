@@ -1,6 +1,7 @@
 package com.huazie.ffs.jersey.filter;
 
 import com.huazie.ffs.common.OperateTypeEnum;
+import com.huazie.ffs.common.util.FleaFSContext;
 import com.huazie.ffs.module.auth.service.interfaces.IFleaFSAuthSV;
 import com.huazie.fleaframework.common.exceptions.CommonException;
 import com.huazie.fleaframework.common.slf4j.FleaLogger;
@@ -61,17 +62,19 @@ public class FleaFSAuthCheckFilter implements IFleaJerseyFilter {
 
         LOGGER.debug1(obj, "FleaFS Auth Check, 业务操作 = {}", operateTypeEnum.getName());
 
+        // 系统账户编号
+        Long systemAccountId = getAccountId(requestPublicData.getSystemAccountId());
+        // 操作账户编号
+        Long accountId = getAccountId(requestPublicData.getAccountId());
+        // 绑定调用方身份，供业务层做文件归属记录与归属过滤（先于授权校验，跳过校验的分支同样需要）
+        FleaFSContext.setIdentity(systemAccountId, accountId);
+
         // 获取Web应用上下文对象
         WebApplicationContext webApplicationContext = ContextLoader.getCurrentWebApplicationContext();
         if (ObjectUtils.isEmpty(webApplicationContext)) {
             LOGGER.debug1(obj, "FleaFS Auth Check, WebApplicationContext 为空, 跳过文件管理授权校验");
             return;
         }
-
-        // 系统账户编号
-        Long systemAccountId = getAccountId(requestPublicData.getSystemAccountId());
-        // 操作账户编号
-        Long accountId = getAccountId(requestPublicData.getAccountId());
 
         // 请求业务报文
         RequestBusinessData requestBusinessData = request.getRequestData().getBusinessData();

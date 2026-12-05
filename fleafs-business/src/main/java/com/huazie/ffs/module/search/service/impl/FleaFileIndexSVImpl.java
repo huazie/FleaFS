@@ -42,6 +42,9 @@ public class FleaFileIndexSVImpl implements IFleaFileIndexSV {
         try {
             Map<String, Object> doc = new LinkedHashMap<>();
             doc.put(FleaFSConstants.SearchConstants.FIELD_FILE_ID, fileInfo.getFileId());
+            // 归属字段，检索时按操作用户强制过滤
+            doc.put(FleaFSConstants.SearchConstants.FIELD_USER_ID, fileInfo.getUserId());
+            doc.put(FleaFSConstants.SearchConstants.FIELD_SYSTEM_USER_ID, fileInfo.getSystemUserId());
             doc.put(FleaFSConstants.SearchConstants.FIELD_FILE_NAME, fileInfo.getFileName());
             doc.put(FleaFSConstants.SearchConstants.FIELD_FILE_TYPE, fileInfo.getFileType());
             doc.put(FleaFSConstants.SearchConstants.FIELD_FILE_SIZE, fileInfo.getFileSize());
