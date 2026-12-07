@@ -70,9 +70,16 @@ DataPreCheckFilter(order=1) → AuthCheckFilter(order=2，Flea框架) → FleaFS
 
 ## 数据库
 
-分库分表方案详见 [FleaFS-DB.md](FleaFS-DB.md)，相关建表脚本位于 [sql](sql/) 目录：
+分库分表方案详见 [FleaFS-DB.md](FleaFS-DB.md)，初始化脚本位于 [sql](sql/) 目录，按编号顺序执行（详见 [sql/README.md](sql/README.md)）：
 
-- `fleafs`：主库（类目等全局表）
+| 脚本 | 目标库 | 内容 |
+|------|--------|------|
+| `01_create_databases.sql` | - | 建下述 7 个库（utf8） |
+| `02_fleafs_init.sql` | `fleafs` | 类目表 + 分表模板表 + 最小可用种子数据 |
+| `03_fleafs_sharding_init.sql` | `fleafs1` ~ `fleafs4` | 存储过程批量建分表（每库 256 张） |
+| `04_fleafsconfig_init.sql` | `fleafsconfig` | TOKEN 失效配置 + Jersey 资源注册数据 |
+
+- `fleafs`：主库（类目等全局表 + 4 张无后缀分表模板）
 - `fleafs1` ~ `fleafs4`：4个分库，`flea_file_info` / `flea_file_attr` / `flea_file_version` / `flea_token_info` 按2位十六进制分片号分表
 - `fleafsconfig`：Flea框架配置库（Jersey资源注册、配置数据）
 - `fleaauth`：Flea授权库（用户、角色、权限、功能）
@@ -95,9 +102,16 @@ mvn clean install -Dmaven.test.skip=true
 
 ### 数据库初始化
 
-1. 创建数据库：`fleafs`、`fleafs1` ~ `fleafs4`、`fleafsconfig`（utf8字符集）；
-2. 执行 [sql](sql/) 目录下的建表脚本（`fleafs*.sql` 含 `DROP TABLE`，重跑即清表，请谨慎操作）；
-3. 执行 flea-framework 的 `flea-core/fleaconfig.sql` 与 [sql/fleafsconfig.sql](sql/fleafsconfig.sql)，完成配置库初始化。
+1. 依次执行 [sql](sql/) 目录下 `01`~`03` 三个脚本；
+
+```bash
+for f in sql/0[123]*.sql; do echo "-> $f"; mysql -uroot -p --default-character-set=utf8 < "$f" || break; done
+```
+
+   > `02`/`03` 含 `DROP TABLE`，重跑即清表，已有数据的环境请勿直接执行；
+2. 执行 flea-framework 的 `flea-core/fleaconfig.sql`（指定 `fleafsconfig` 库）建配置库表结构；授权库 `fleaauth` 同理执行 `flea-auth/fleaauth.sql`；
+3. 执行 `sql/04_fleafsconfig_init.sql` 写入 FleaFS 业务配置数据（依赖第 2 步的表结构）；
+4. 脚本说明、分片规则、校验 SQL 与环境差异详见 [sql/README.md](sql/README.md)。
 
 ### 应用配置
 

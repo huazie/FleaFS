@@ -1,20 +1,20 @@
-/*
-FleaFS 配置库【fleafsconfig】配置数据脚本
+-- ============================================================
+-- FleaFS 初始化 - 04 配置库 fleafsconfig 业务配置数据
+-- 内容:TOKEN 失效分钟数、Jersey 资源/服务/客户端注册数据
+-- 说明:
+--   · 表结构由框架提供,需先执行 flea-framework 的
+--     flea-core/fleaconfig.sql(建库由 01_create_databases.sql 完成)
+--   · 本脚本只有 INSERT,不含 DROP,可重复执行
+--     (有业务唯一键的走 ON DUPLICATE KEY UPDATE,
+--      flea_config_data 无唯一键,走 WHERE NOT EXISTS)
+--   · 资源/服务/客户端数据变更后,需清理 Flea 缓存或重启应用才生效
+--   · FleaFS 的国际码与错误码映射(ERROR-SERVICE0000000000 ~ 0013)
+--     统一配置在 fleafs-config 模块的 flea/jersey/fleafs-jersey-filter.xml,
+--     故配置库表 flea_jersey_i18n_error_mapping 无需 FleaFS 记录
+-- ============================================================
+SET NAMES utf8;
 
-说明：
-    1. fleafsconfig 为 Flea 框架配置库，库中表结构（如 flea_config_data、flea_jersey_resource、
-       flea_jersey_res_service、flea_jersey_res_client 等）由框架提供，
-       建表脚本详见 flea-framework 的 flea-core/fleaconfig.sql，如尚未建库建表请先执行该脚本。
-    2. 本脚本只包含 FleaFS 业务所需的配置数据，可重复执行（INSERT ... ON DUPLICATE KEY UPDATE）；
-       其中 flea_config_data 无业务唯一键，采用 WHERE NOT EXISTS 保证不重复插入。
-    3. 本脚本中的资源、服务、客户端数据变更后，需清理 Flea 缓存或重启应用方可生效。
-    4. FleaFS 业务国际码和错误码映射（ERROR-SERVICE0000000000 ~ 0013）统一在
-       fleafs-config 模块的 flea/jersey/fleafs-jersey-filter.xml 中配置，
-       故配置库表 flea_jersey_i18n_error_mapping 无需 FleaFS 记录。
-
-Target Server Type    : MYSQL
-File Encoding         : 65001
-*/
+USE `fleafsconfig`;
 
 SET FOREIGN_KEY_CHECKS=0;
 
