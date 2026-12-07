@@ -22,6 +22,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -35,7 +36,8 @@ public class FastDFSClient {
 
     private static final FleaLogger LOGGER = FleaLoggerProxy.getProxyInstance(FastDFSClient.class);
     private static String DEFAULT_CONFIG = "fdfs_client.conf";
-    private static final Map<String, TrackerServer> TRACKER_POOL = new ConcurrentHashMap<>();
+    /** 已完成 ClientGlobal.init 的配置路径。ClientGlobal 是全局静态状态，重复 init 会重建 TrackerGroup 并影响在途请求 */
+    private static final Set<String> INITED_CONFIGS = ConcurrentHashMap.newKeySet();
     private static final ThreadLocal<String> CONFIG_CONTEXT = new ThreadLocal<>();
 
     // 私有构造防止实例化
@@ -48,7 +50,7 @@ public class FastDFSClient {
      * @param configPath FastDFS客户端配置路径
      */
     public static synchronized void setDefaultConfig(String configPath) {
-        TRACKER_POOL.clear(); // 清除旧配置缓存
+        INITED_CONFIGS.clear(); // 配置路径变更后需按新路径重新初始化
         CONFIG_CONTEXT.remove();
         DEFAULT_CONFIG = configPath;
     }
@@ -64,48 +66,50 @@ public class FastDFSClient {
     }
 
     /**
-     * 获取 TrackerServer（线程安全初始化）
+     * 初始化 FastDFS 全局客户端参数（按配置路径幂等）
      *
      * @param configPath FastDFS客户端配置路径
-     * @return 可用的TrackerServer实例（与配置文件绑定的长连接）
-     * @throws FleaFSException 配置文件无效、Tracker节点不可达或并发初始化异常时抛出，
+     * @throws FleaFSException 配置文件无效或不可读时抛出
      */
-    private static TrackerServer getTrackerServer(String configPath) {
-        TrackerServer trackerServer = TRACKER_POOL.get(configPath);
-        if (trackerServer == null) {
-            synchronized (TRACKER_POOL) {
-                trackerServer = TRACKER_POOL.get(configPath);
-                if (trackerServer == null) {
-                    try {
-                        ClientGlobal.init(configPath);
-                        TrackerClient trackerClient = new TrackerClient(ClientGlobal.g_tracker_group);
-                        trackerServer = trackerClient.getTrackerServer();
-                        if (trackerServer == null) {
-                            throw new FleaFSException("TrackerServer初始化失败");
-                        }
-                        TRACKER_POOL.put(configPath, trackerServer);
-                    } catch (Exception e) {
-                        LOGGER.error("FastDFS配置初始化失败: {}", configPath, e);
-                        throw new FleaFSException("FastDFS配置初始化失败", e);
-                    }
-                }
+    private static void initClientGlobal(String configPath) {
+        if (INITED_CONFIGS.contains(configPath)) {
+            return;
+        }
+        synchronized (INITED_CONFIGS) {
+            if (INITED_CONFIGS.contains(configPath)) {
+                return;
+            }
+            try {
+                ClientGlobal.init(configPath);
+                INITED_CONFIGS.add(configPath);
+            } catch (Exception e) {
+                LOGGER.error("FastDFS配置初始化失败: {}", configPath, e);
+                throw new FleaFSException("FastDFS配置初始化失败", e);
             }
         }
-        return trackerServer;
     }
 
     /**
      * 获取FastDFS存储客户端（含Tracker路由与负载均衡）
      *
-     * @return 线程安全的{@link StorageClient1}实例（需配合try-with-resources使用）
+     * <p>每次操作重新选取 TrackerServer：1.32 起该类只保存 tracker 地址与轮询下标，
+     * 缓存它等于把全部流量固定在第一台 tracker 上，该节点下线后只能重启才能恢复。
+     * 真正的 socket 由客户端自带连接池按节点借用与归还，本层无需释放。
+     *
+     * @return {@link StorageClient1}实例
      * @throws FleaFSException 配置文件无效、TrackerServer不可达或存储节点选择失败时抛出
      * @see TrackerClient#getStoreStorage(TrackerServer) 存储节点选择逻辑
      */
     private static StorageClient1 getStorageClient() {
         String configPath = getEffectiveConfig();
+        initClientGlobal(configPath);
         try {
-            TrackerServer trackerServer = getTrackerServer(configPath);
-            StorageServer storageServer = new TrackerClient().getStoreStorage(trackerServer);
+            TrackerClient trackerClient = new TrackerClient();
+            TrackerServer trackerServer = trackerClient.getTrackerServer();
+            if (trackerServer == null) {
+                throw new FleaFSException("无可用的TrackerServer");
+            }
+            StorageServer storageServer = trackerClient.getStoreStorage(trackerServer);
             return new StorageClient1(trackerServer, storageServer);
         } catch (Exception e) {
             throw new FleaFSException("获取Storage连接失败", e);
