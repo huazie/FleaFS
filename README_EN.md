@@ -70,9 +70,16 @@ Category attribute codes support a `_<operation index>` (1~6) suffix, so the aut
 
 ## Database
 
-See [FleaFS-DB.md](FleaFS-DB.md) for the split database/table design. Table creation scripts are located in the [sql](sql/) directory:
+See [FleaFS-DB.md](FleaFS-DB.md) for the split database/table design. The numbered initialization scripts in the [sql](sql/) directory must be run in order (details in [sql/README.md](sql/README.md), Chinese only):
 
-- `fleafs`: main database (global tables such as file categories)
+| Script | Target database | Content |
+|--------|-----------------|---------|
+| `01_create_databases.sql` | - | Creates all databases below (utf8) |
+| `02_fleafs_init.sql` | `fleafs` | Category tables + sharding template tables + minimal seed data |
+| `03_fleafs_sharding_init.sql` | `fleafs1` ~ `fleafs4` | Stored procedure creating the split tables (256 per database) |
+| `04_fleafsconfig_init.sql` | `fleafsconfig` | TOKEN expiry config + Jersey resource registration |
+
+- `fleafs`: main database (global tables such as file categories, plus 4 unsuffixed template tables)
 - `fleafs1` ~ `fleafs4`: 4 split databases, where `flea_file_info` / `flea_file_attr` / `flea_file_version` / `flea_token_info` are split into tables by a 2-digit hexadecimal sharding number
 - `fleafsconfig`: Flea framework configuration database (Jersey resource registration, config data)
 - `fleaauth`: Flea authorization database (users, roles, privileges, functions)
@@ -95,9 +102,15 @@ mvn clean install -Dmaven.test.skip=true
 
 ### Database Initialization
 
-1. Create the databases: `fleafs`, `fleafs1` ~ `fleafs4`, `fleafsconfig` (utf8 charset);
-2. Execute the table creation scripts in the [sql](sql/) directory (`fleafs*.sql` contains `DROP TABLE` statements; re-running them will clear the tables, so be careful);
-3. Execute flea-framework's `flea-core/fleaconfig.sql` and [sql/fleafsconfig.sql](sql/fleafsconfig.sql) to initialize the configuration database.
+1. Run the FleaFS-side scripts in the [sql](sql/) directory in order:
+
+```bash
+for f in sql/0[123]*.sql; do echo "-> $f"; mysql -uroot -p --default-character-set=utf8 < "$f" || break; done
+```
+
+   > `02`/`03` contain `DROP TABLE` statements; re-running them clears the tables.
+2. Run flea-framework's `flea-core/fleaconfig.sql` against the `fleafsconfig` database (and `flea-auth/fleaauth.sql` against `fleaauth`) to create the framework table structures;
+3. Seed the `fleafsconfig` business data with `sql/04_fleafsconfig_init.sql`.
 
 ### Application Configuration
 
