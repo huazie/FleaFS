@@ -25,6 +25,7 @@ import com.huazie.ffs.pojo.upload.input.InputFileUploadInfo;
 import com.huazie.ffs.pojo.upload.input.InputUploadAuthInfo;
 import com.huazie.ffs.pojo.upload.output.OutputFileUploadInfo;
 import com.huazie.ffs.pojo.upload.output.OutputUploadAuthInfo;
+import com.huazie.ffs.util.FleaFSTxCallback;
 import com.huazie.ffs.util.FleaFSUtils;
 import com.huazie.fleaframework.common.exceptions.CommonException;
 import com.huazie.fleaframework.common.slf4j.FleaLogger;
@@ -207,7 +208,7 @@ public class FleaUploadSVImpl implements IFleaUploadSV, IFleaFileCategoryLocator
         }
 
         // 通过FastDFS工具类上传文件【如需加密，上传加密后的临时文件】
-        String fastdfsId = FastDFSClient.uploadFile(uploadTargetFile, fileName);
+        final String fastdfsId = FastDFSClient.uploadFile(uploadTargetFile, fileName);
 
         // 清理加密临时文件
         if (uploadTargetFile != uploadFile) {
@@ -217,14 +218,27 @@ public class FleaUploadSVImpl implements IFleaUploadSV, IFleaFileCategoryLocator
         LOGGER.debug1(obj, "文件上传，fileName = {}", fileName);
         LOGGER.debug1(obj, "文件上传，fastdfsId = {}", fastdfsId);
 
+        // 事务回滚后清理已上传文件，避免留下库中无据的孤儿文件
+        FleaFSTxCallback.afterRollback("清理回滚残留的FastDFS文件[" + fastdfsId + "]", new Runnable() {
+            @Override
+            public void run() {
+                FastDFSClient.deleteFile(fastdfsId);
+            }
+        });
+
         // 更新文件信息【含版本快照留存】
         updateFleaFileInfo(fileInfo, fileName, fastdfsId, uploadFile, secretKey);
 
-        // 同步文件ES索引【容错处理，ES不可用不阻断主链路】
-        fleaFileIndexSV.indexFleaFileInfo(fileInfo);
-
         // 失效Flea鉴权信息
         expireFleaTokenInfo(fleaTokenInfo);
+
+        // 事务提交后再同步ES索引【容错处理，ES不可用不阻断主链路】
+        FleaFSTxCallback.afterCommit("同步文件ES索引[" + fileId + "]", new Runnable() {
+            @Override
+            public void run() {
+                fleaFileIndexSV.indexFleaFileInfo(fileInfo);
+            }
+        });
 
         OutputFileUploadInfo outputFileUploadInfo = new OutputFileUploadInfo();
         outputFileUploadInfo.setFileId(fileId);

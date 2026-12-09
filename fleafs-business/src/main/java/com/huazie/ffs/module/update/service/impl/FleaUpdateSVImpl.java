@@ -24,6 +24,7 @@ import com.huazie.ffs.pojo.update.input.InputFileUpdateInfo;
 import com.huazie.ffs.pojo.update.input.InputUpdateAuthInfo;
 import com.huazie.ffs.pojo.update.output.OutputFileUpdateInfo;
 import com.huazie.ffs.pojo.update.output.OutputUpdateAuthInfo;
+import com.huazie.ffs.util.FleaFSTxCallback;
 import com.huazie.ffs.util.FleaFSUtils;
 import com.huazie.fleaframework.common.exceptions.CommonException;
 import com.huazie.fleaframework.common.slf4j.FleaLogger;
@@ -193,7 +194,7 @@ public class FleaUpdateSVImpl implements IFleaUpdateSV, IFleaFileCategoryLocator
         }
 
         // 通过FastDFS工具类上传新的文件【旧版本文件保留，供历史版本回溯；如需加密，上传加密后的临时文件】
-        String fastdfsId = FastDFSClient.uploadFile(uploadTargetFile, fileName);
+        final String fastdfsId = FastDFSClient.uploadFile(uploadTargetFile, fileName);
 
         // 清理加密临时文件
         if (uploadTargetFile != uploadFile) {
@@ -204,14 +205,27 @@ public class FleaUpdateSVImpl implements IFleaUpdateSV, IFleaFileCategoryLocator
         LOGGER.debug1(obj, "文件更新，fileName = {}", fileName);
         LOGGER.debug1(obj, "文件更新，fastdfsId = {}", fastdfsId);
 
+        // 事务回滚后清理本次新上传的文件【旧版本文件不受影响】
+        FleaFSTxCallback.afterRollback("清理回滚残留的FastDFS文件[" + fastdfsId + "]", new Runnable() {
+            @Override
+            public void run() {
+                FastDFSClient.deleteFile(fastdfsId);
+            }
+        });
+
         // 更新文件信息【含新版本快照留存】
         String versionCode = updateFleaFileInfo(fileInfo, fileName, fastdfsId, uploadFile, secretKey);
 
-        // 同步文件ES索引【容错处理，ES不可用不阻断主链路】
-        fleaFileIndexSV.indexFleaFileInfo(fileInfo);
-
         // 失效Flea鉴权信息
         expireFleaTokenInfo(fleaTokenInfo);
+
+        // 事务提交后再同步ES索引【容错处理，ES不可用不阻断主链路】
+        FleaFSTxCallback.afterCommit("同步文件ES索引[" + fileId + "]", new Runnable() {
+            @Override
+            public void run() {
+                fleaFileIndexSV.indexFleaFileInfo(fileInfo);
+            }
+        });
 
         OutputFileUpdateInfo output = new OutputFileUpdateInfo();
         output.setFileId(fileId);

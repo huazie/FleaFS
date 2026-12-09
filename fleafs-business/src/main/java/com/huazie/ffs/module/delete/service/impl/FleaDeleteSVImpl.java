@@ -19,6 +19,7 @@ import com.huazie.ffs.pojo.delete.input.InputDeleteAuthInfo;
 import com.huazie.ffs.pojo.delete.input.InputFileDeleteInfo;
 import com.huazie.ffs.pojo.delete.output.OutputDeleteAuthInfo;
 import com.huazie.ffs.pojo.delete.output.OutputFileDeleteInfo;
+import com.huazie.ffs.util.FleaFSTxCallback;
 import com.huazie.ffs.util.FleaFSUtils;
 import com.huazie.fleaframework.common.exceptions.CommonException;
 import com.huazie.fleaframework.common.slf4j.FleaLogger;
@@ -200,20 +201,24 @@ public class FleaDeleteSVImpl implements IFleaDeleteSV, IFleaFileCategoryLocator
             throw new ServiceException("ERROR-SERVICE0000000013", fileId);
         }
 
-        // 删除FastDFS中的文件【fastdfs_id即文件完整ID】
-        String fastdfsId = fileInfo.getFastdfsId();
-        if (StringUtils.isNotBlank(fastdfsId)) {
-            FastDFSClient.deleteFile(fastdfsId);
-        }
-
         // 清空文件存储信息【文件记录保留用于审计】
+        final String fastdfsId = fileInfo.getFastdfsId();
         fileInfo.setFastdfsId("");
         fileInfo.setSecretKey("");
         fileInfo.setDoneDate(DateUtils.getCurrentTime());
         fleaFileInfoSV.update(fileInfo);
 
-        // 删除文件ES索引【容错处理，ES不可用不阻断主链路】
-        fleaFileIndexSV.removeFleaFileInfo(fileId);
+        // 事务提交后再删外部数据【先删文件后回滚会留下元数据在、实体文件已丢的不可恢复状态】
+        // 先删索引再删文件：索引删除本身容错，不会因它失败而漏删文件；反过来则会留下指向已删文件的幽灵索引
+        FleaFSTxCallback.afterCommit("删除文件ES索引与FastDFS文件[" + fileId + "]", new Runnable() {
+            @Override
+            public void run() {
+                fleaFileIndexSV.removeFleaFileInfo(fileId);
+                if (StringUtils.isNotBlank(fastdfsId)) {
+                    FastDFSClient.deleteFile(fastdfsId);
+                }
+            }
+        });
 
         LOGGER.debug1(obj, "文件物理删除完成，fileId = {}", fileId);
     }
