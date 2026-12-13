@@ -105,50 +105,46 @@ public class FleaFileVersion extends FleaEntity {
     }
 
     /**
-     * 构建文件版本记录（用于文件上传、更新时留存文件快照）
+     * 构建文件版本快照（用于文件上传、更新时留存文件快照）
      *
-     * @param versionCode    版本编码
-     * @param versionName    版本名称
-     * @param fileId         文件编号
-     * @param fileName       文件名称
-     * @param filePath       文件路径
-     * @param fileType       文件类型
-     * @param fileSize       文件大小【单位：B】
-     * @param fileSizeDesc   文件大小描述
-     * @param fileState      文件状态
-     * @param fastdfsId      fastdfs文件编号
-     * @param secretKey      密钥【Base64编码】
-     * @param remarks        备注信息
+     * <p> 除版本编码与版本描述外，快照字段全部取自 fileInfo，故以文件信息为入参而非逐个
+     * 位置参数：原先 12 个同类型位置参数导致 versionDesc 落到 remarks 位上，版本描述恒为 null。
+     *
+     * @param fileInfo    待留存的文件信息
+     * @param versionCode 版本编码，如 V1
+     * @param versionDesc 版本描述
+     * @return 尚未落库的文件版本实体
      * @since 1.0.0
      */
-    public FleaFileVersion(String versionCode, String versionName, String fileId, String fileName, String filePath,
-                           String fileType, Long fileSize, String fileSizeDesc, Integer fileState,
-                           String fastdfsId, String secretKey, String remarks) {
-        this.versionCode = versionCode;
-        this.versionName = versionName;
-        this.fileId = fileId;
-        this.fileName = fileName;
-        this.filePath = filePath;
-        if (StringUtils.isBlank(fileType))
-            fileType = FileUtils.getFileExtension(fileName);
-        this.fileType = fileType;
-        if (ObjectUtils.isEmpty(fileSize))
-            fileSize = CommonConstants.NumeralConstants.ZERO;
-        this.fileSize = fileSize;
-        this.fileSizeDesc = fileSizeDesc;
-        if (ObjectUtils.isEmpty(fileState))
-            fileState = FileStateEnum.FILE_PENDING_UPLOAD.getState();
-        this.fileState = fileState;
-        this.fastdfsId = fastdfsId;
-        this.secretKey = secretKey;
+    public static FleaFileVersion ofSnapshot(FleaFileInfo fileInfo, String versionCode, String versionDesc) {
+        FleaFileVersion fleaFileVersion = new FleaFileVersion();
+        fleaFileVersion.versionCode = versionCode;
+        // 版本名称暂无独立入参，沿用版本编码，与改造前的调用实参一致
+        fleaFileVersion.versionName = versionCode;
+        fleaFileVersion.versionDesc = versionDesc;
+        fleaFileVersion.fileId = fileInfo.getFileId();
+        fleaFileVersion.fileName = fileInfo.getFileName();
+        fleaFileVersion.filePath = fileInfo.getFilePath();
+        String fileType = fileInfo.getFileType();
+        fleaFileVersion.fileType = StringUtils.isBlank(fileType)
+                ? FileUtils.getFileExtension(fleaFileVersion.fileName) : fileType;
+        Long fileSize = fileInfo.getFileSize();
+        fleaFileVersion.fileSize = ObjectUtils.isEmpty(fileSize)
+                ? CommonConstants.NumeralConstants.ZERO : fileSize;
+        fleaFileVersion.fileSizeDesc = fileInfo.getFileSizeDesc();
+        Integer fileState = fileInfo.getFileState();
+        fleaFileVersion.fileState = ObjectUtils.isEmpty(fileState)
+                ? FileStateEnum.FILE_PENDING_UPLOAD.getState() : fileState;
+        fleaFileVersion.fastdfsId = fileInfo.getFastdfsId();
+        fleaFileVersion.secretKey = fileInfo.getSecretKey();
         IFleaUser userInfo = FleaSessionManager.getUserInfo();
         if (ObjectUtils.isNotEmpty(userInfo)) {
-            this.userId = userInfo.getUserId();
-            this.systemUserId = userInfo.getSystemUserId();
+            fleaFileVersion.userId = userInfo.getUserId();
+            fleaFileVersion.systemUserId = userInfo.getSystemUserId();
         }
-        this.state = EntityStateEnum.IN_USE.getState();
-        this.createDate = DateUtils.getCurrentTime();
-        this.remarks = remarks;
+        fleaFileVersion.state = EntityStateEnum.IN_USE.getState();
+        fleaFileVersion.createDate = DateUtils.getCurrentTime();
+        return fleaFileVersion;
     }
 
 }

@@ -44,10 +44,7 @@ public class FleaFileVersionSVImpl extends AbstractFleaJPASVImpl<FleaFileVersion
         String versionCode = StringUtils.strCat(FleaFSConstants.FileVersionConstants.VERSION_CODE_PREFIX, StringUtils.valueOf(versionNum));
 
         // 留存当前文件的版本快照
-        FleaFileVersion fleaFileVersion = new FleaFileVersion(versionCode, versionCode, fileId,
-                fileInfo.getFileName(), fileInfo.getFilePath(), fileInfo.getFileType(), fileInfo.getFileSize(),
-                fileInfo.getFileSizeDesc(), fileInfo.getFileState(), fileInfo.getFastdfsId(),
-                fileInfo.getSecretKey(), versionDesc);
+        FleaFileVersion fleaFileVersion = FleaFileVersion.ofSnapshot(fileInfo, versionCode, versionDesc);
         this.save(fleaFileVersion);
 
         return fleaFileVersion;
