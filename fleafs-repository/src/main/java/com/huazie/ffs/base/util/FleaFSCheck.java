@@ -136,15 +136,26 @@ public class FleaFSCheck {
     }
 
     /**
-     * 校验 entity 是否存在，如果不存在，则抛出相应的异常。
+     * 校验鉴权信息存在，且其签发的操作类型与当前操作一致。
+     * <p> 令牌一旦不绑定操作类型，上传鉴权签发的令牌就能直接用于删除或更新，故此处必须校验。
+     * 异常信息中不带令牌值，避免仍然可用的令牌随错误响应与日志外泄。
      *
-     * @param entity Flea文件鉴权信息
-     * @param token  鉴权令牌
+     * @param entity          Flea文件鉴权信息
+     * @param token           鉴权令牌
+     * @param operateTypeEnum 当前操作类型
      * @since 1.0.0
      */
-    public static void checkFleaTokenInfo(FleaTokenInfo entity, String token) {
+    public static void checkFleaTokenInfo(FleaTokenInfo entity, String token, OperateTypeEnum operateTypeEnum) {
         // ERROR-SERVICE0000000004 鉴权令牌【{0}】非法或已失效，请检查！
         ObjectUtils.checkEmpty(entity, ServiceException.class, "ERROR-SERVICE0000000004", token);
+        if (ObjectUtils.isEmpty(entity)) {
+            // 框架经反射构造异常，构造失败时只记日志不抛出，故此处兜底抛出，避免空鉴权信息继续向下流转
+            throw new ServiceException("ERROR-SERVICE0000000004", token);
+        }
+        if (!operateTypeEnum.getType().equals(entity.getOperationType())) {
+            // ERROR-SERVICE0000000018 鉴权令牌与当前操作【{0}】不匹配，请检查！
+            throw new ServiceException("ERROR-SERVICE0000000018", operateTypeEnum.getName());
+        }
     }
 
     /**

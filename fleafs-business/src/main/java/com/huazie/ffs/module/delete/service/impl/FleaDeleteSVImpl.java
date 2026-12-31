@@ -144,9 +144,8 @@ public class FleaDeleteSVImpl implements IFleaDeleteSV, IFleaFileCategoryLocator
         Object obj = new Object() {};
         LOGGER.debug1(obj, "文件删除，token = {}", FleaFSUtils.maskToken(token));
 
-        // 根据token查询有效的Flea鉴权信息
-        FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.queryValidFleaTokenInfo(token);
-        FleaFSCheck.checkFleaTokenInfo(fleaTokenInfo, token);
+        // 校验并消费token对应的鉴权信息【令牌一次性使用，且只认签发时的操作类型】
+        FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.consumeValidFleaTokenInfo(token, getOperateType());
 
         // 获取Flea文件信息
         String fileId = fleaTokenInfo.getFileId();
@@ -159,9 +158,6 @@ public class FleaDeleteSVImpl implements IFleaDeleteSV, IFleaFileCategoryLocator
         fleaFileInfoSV.update(fileInfo);
 
         LOGGER.debug1(obj, "文件删除，fileId = {}", fileId);
-
-        // 失效Flea鉴权信息
-        expireFleaTokenInfo(fleaTokenInfo);
 
         OutputFileDeleteInfo output = new OutputFileDeleteInfo();
         output.setFileId(fileId);
@@ -221,11 +217,6 @@ public class FleaDeleteSVImpl implements IFleaDeleteSV, IFleaFileCategoryLocator
         });
 
         LOGGER.debug1(obj, "文件物理删除完成，fileId = {}", fileId);
-    }
-
-    private void expireFleaTokenInfo(FleaTokenInfo fleaTokenInfo) {
-        fleaTokenInfo.setExpiryDate(DateUtils.getCurrentTime());
-        fleaTokenInfoSV.update(fleaTokenInfo);
     }
 
     @Override

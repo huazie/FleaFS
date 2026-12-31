@@ -158,9 +158,8 @@ public class FleaUpdateSVImpl implements IFleaUpdateSV, IFleaFileCategoryLocator
         Object obj = new Object() {};
         LOGGER.debug1(obj, "文件更新，token = {}", FleaFSUtils.maskToken(token));
 
-        // 根据token查询有效的Flea鉴权信息
-        FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.queryValidFleaTokenInfo(token);
-        FleaFSCheck.checkFleaTokenInfo(fleaTokenInfo, token);
+        // 校验并消费token对应的鉴权信息【令牌一次性使用，且只认签发时的操作类型】
+        FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.consumeValidFleaTokenInfo(token, getOperateType());
 
         // 获取文件对应的类目信息
         Long categoryId = fleaTokenInfo.getCategoryId();
@@ -215,9 +214,6 @@ public class FleaUpdateSVImpl implements IFleaUpdateSV, IFleaFileCategoryLocator
 
         // 更新文件信息【含新版本快照留存】
         String versionCode = updateFleaFileInfo(fileInfo, fileName, fastdfsId, uploadFile, secretKey);
-
-        // 失效Flea鉴权信息
-        expireFleaTokenInfo(fleaTokenInfo);
 
         // 事务提交后再同步ES索引【容错处理，ES不可用不阻断主链路】
         FleaFSTxCallback.afterCommit("同步文件ES索引[" + fileId + "]", new Runnable() {
@@ -279,11 +275,6 @@ public class FleaUpdateSVImpl implements IFleaUpdateSV, IFleaFileCategoryLocator
         String token = fleaTokenInfoSV.generateToken();
         String last = StringUtils.subStrLast(fileId, 1);
         return StringUtils.strCat(token.substring(0, token.length() - 1), last);
-    }
-
-    private void expireFleaTokenInfo(FleaTokenInfo fleaTokenInfo) {
-        fleaTokenInfo.setExpiryDate(DateUtils.getCurrentTime());
-        fleaTokenInfoSV.update(fleaTokenInfo);
     }
 
     @Override
