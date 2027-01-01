@@ -44,6 +44,16 @@ mysql -uroot -p --default-character-set=utf8 fleaauth     < flea-framework/flea-
 
 授权数据（系统账号、用户组等）是类目级授权校验的前提，`AUTH_CHECK_MODE` 非 0 时必须有对应数据，否则请求被拦截。
 
+## 服务端地址
+
+FleaFS 是打成 war 部署在容器里的，端口由容器决定，仓库内唯一的地址配置是 `flea_jersey_res_client.resource_url`（`sql/04_fleafsconfig_init.sql`，脚本按 `http://localhost:8088/fleafs` 写）。换端口或域名改那 10 行后重跑 `04`（`ON DUPLICATE KEY UPDATE` 会覆盖），再清理 Flea 缓存或重启应用生效；已有环境也可只更新库里的值：
+
+```sql
+UPDATE `fleafsconfig`.`flea_jersey_res_client`
+   SET `resource_url` = 'http://localhost:8088/fleafs'
+ WHERE `resource_url` <> 'http://localhost:8088/fleafs';
+```
+
 ## 分片规则
 
 | 维度 | 规则 | 配置来源 |

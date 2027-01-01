@@ -100,43 +100,47 @@ ON DUPLICATE KEY UPDATE `resource_code` = VALUES(`resource_code`), `service_name
 
 -- ----------------------------
 -- 4. Flea Jersey 资源客户端定义【flea_jersey_res_client】
+--    resource_url 即服务端对外地址，须与部署容器的端口和上下文一致
+--    （本机部署为 http://localhost:8088/fleafs）；换端口/域名改下面 10 行即可，
+--    重跑本脚本靠 ON DUPLICATE KEY UPDATE 覆盖 resource_url，
+--    改完需清理 Flea 缓存或重启应用才生效。
 -- ----------------------------
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_UPLOAD_AUTH', 'http://localhost:8080/fleafs', 'upload', 'FLEA_SERVICE_UPLOAD_AUTH', 'post', 'application/xml', 'com.huazie.ffs.pojo.upload.input.InputUploadAuthInfo', 'com.huazie.ffs.pojo.upload.output.OutputUploadAuthInfo', 1, NOW(), '上传鉴权服务')
+VALUES ('FLEA_CLIENT_UPLOAD_AUTH', 'http://localhost:8088/fleafs', 'upload', 'FLEA_SERVICE_UPLOAD_AUTH', 'post', 'application/xml', 'com.huazie.ffs.pojo.upload.input.InputUploadAuthInfo', 'com.huazie.ffs.pojo.upload.output.OutputUploadAuthInfo', 1, NOW(), '上传鉴权服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_FILE_UPLOAD', 'http://localhost:8080/fleafs', 'upload', 'FLEA_SERVICE_FILE_UPLOAD', 'fpost', 'multipart/form-data', 'com.huazie.ffs.pojo.upload.input.InputFileUploadInfo', 'com.huazie.ffs.pojo.upload.output.OutputFileUploadInfo', 1, NOW(), '文件上传服务')
+VALUES ('FLEA_CLIENT_FILE_UPLOAD', 'http://localhost:8088/fleafs', 'upload', 'FLEA_SERVICE_FILE_UPLOAD', 'fpost', 'multipart/form-data', 'com.huazie.ffs.pojo.upload.input.InputFileUploadInfo', 'com.huazie.ffs.pojo.upload.output.OutputFileUploadInfo', 1, NOW(), '文件上传服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_DOWNLOAD_AUTH', 'http://localhost:8080/fleafs', 'download', 'FLEA_SERVICE_DOWNLOAD_AUTH', 'post', 'application/xml', 'com.huazie.ffs.pojo.download.input.InputDownloadAuthInfo', 'com.huazie.ffs.pojo.download.output.OutputDownloadAuthInfo', 1, NOW(), '下载鉴权服务')
+VALUES ('FLEA_CLIENT_DOWNLOAD_AUTH', 'http://localhost:8088/fleafs', 'download', 'FLEA_SERVICE_DOWNLOAD_AUTH', 'post', 'application/xml', 'com.huazie.ffs.pojo.download.input.InputDownloadAuthInfo', 'com.huazie.ffs.pojo.download.output.OutputDownloadAuthInfo', 1, NOW(), '下载鉴权服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_FILE_DOWNLOAD', 'http://localhost:8080/fleafs', 'download', 'FLEA_SERVICE_FILE_DOWNLOAD', 'fget', 'multipart/form-data', 'com.huazie.ffs.pojo.download.input.InputFileDownloadInfo', 'com.huazie.ffs.pojo.download.output.OutputFileDownloadInfo', 1, NOW(), '文件下载服务')
+VALUES ('FLEA_CLIENT_FILE_DOWNLOAD', 'http://localhost:8088/fleafs', 'download', 'FLEA_SERVICE_FILE_DOWNLOAD', 'fget', 'multipart/form-data', 'com.huazie.ffs.pojo.download.input.InputFileDownloadInfo', 'com.huazie.ffs.pojo.download.output.OutputFileDownloadInfo', 1, NOW(), '文件下载服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_UPDATE_AUTH', 'http://localhost:8080/fleafs', 'update', 'FLEA_SERVICE_UPDATE_AUTH', 'post', 'application/xml', 'com.huazie.ffs.pojo.update.input.InputUpdateAuthInfo', 'com.huazie.ffs.pojo.update.output.OutputUpdateAuthInfo', 1, NOW(), '更新鉴权服务')
+VALUES ('FLEA_CLIENT_UPDATE_AUTH', 'http://localhost:8088/fleafs', 'update', 'FLEA_SERVICE_UPDATE_AUTH', 'post', 'application/xml', 'com.huazie.ffs.pojo.update.input.InputUpdateAuthInfo', 'com.huazie.ffs.pojo.update.output.OutputUpdateAuthInfo', 1, NOW(), '更新鉴权服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_FILE_UPDATE', 'http://localhost:8080/fleafs', 'update', 'FLEA_SERVICE_FILE_UPDATE', 'fpost', 'multipart/form-data', 'com.huazie.ffs.pojo.update.input.InputFileUpdateInfo', 'com.huazie.ffs.pojo.update.output.OutputFileUpdateInfo', 1, NOW(), '文件更新服务')
+VALUES ('FLEA_CLIENT_FILE_UPDATE', 'http://localhost:8088/fleafs', 'update', 'FLEA_SERVICE_FILE_UPDATE', 'fpost', 'multipart/form-data', 'com.huazie.ffs.pojo.update.input.InputFileUpdateInfo', 'com.huazie.ffs.pojo.update.output.OutputFileUpdateInfo', 1, NOW(), '文件更新服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_DELETE_AUTH', 'http://localhost:8080/fleafs', 'delete', 'FLEA_SERVICE_DELETE_AUTH', 'post', 'application/xml', 'com.huazie.ffs.pojo.delete.input.InputDeleteAuthInfo', 'com.huazie.ffs.pojo.delete.output.OutputDeleteAuthInfo', 1, NOW(), '删除鉴权服务')
+VALUES ('FLEA_CLIENT_DELETE_AUTH', 'http://localhost:8088/fleafs', 'delete', 'FLEA_SERVICE_DELETE_AUTH', 'post', 'application/xml', 'com.huazie.ffs.pojo.delete.input.InputDeleteAuthInfo', 'com.huazie.ffs.pojo.delete.output.OutputDeleteAuthInfo', 1, NOW(), '删除鉴权服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_FILE_DELETE', 'http://localhost:8080/fleafs', 'delete', 'FLEA_SERVICE_FILE_DELETE', 'post', 'application/xml', 'com.huazie.ffs.pojo.delete.input.InputFileDeleteInfo', 'com.huazie.ffs.pojo.delete.output.OutputFileDeleteInfo', 1, NOW(), '文件逻辑删除服务')
+VALUES ('FLEA_CLIENT_FILE_DELETE', 'http://localhost:8088/fleafs', 'delete', 'FLEA_SERVICE_FILE_DELETE', 'post', 'application/xml', 'com.huazie.ffs.pojo.delete.input.InputFileDeleteInfo', 'com.huazie.ffs.pojo.delete.output.OutputFileDeleteInfo', 1, NOW(), '文件逻辑删除服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_FILE_VERSION', 'http://localhost:8080/fleafs', 'version', 'FLEA_SERVICE_FILE_VERSION', 'post', 'application/xml', 'com.huazie.ffs.pojo.version.input.InputFileVersionInfo', 'com.huazie.ffs.pojo.version.output.OutputFileVersionInfo', 1, NOW(), '文件版本查询服务')
+VALUES ('FLEA_CLIENT_FILE_VERSION', 'http://localhost:8088/fleafs', 'version', 'FLEA_SERVICE_FILE_VERSION', 'post', 'application/xml', 'com.huazie.ffs.pojo.version.input.InputFileVersionInfo', 'com.huazie.ffs.pojo.version.output.OutputFileVersionInfo', 1, NOW(), '文件版本查询服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
 
 INSERT INTO `flea_jersey_res_client` (`client_code`, `resource_url`, `resource_code`, `service_code`, `request_mode`, `media_type`, `client_input`, `client_output`, `state`, `create_date`, `remarks`)
-VALUES ('FLEA_CLIENT_FILE_SEARCH', 'http://localhost:8080/fleafs', 'search', 'FLEA_SERVICE_FILE_SEARCH', 'post', 'application/xml', 'com.huazie.ffs.pojo.search.input.InputFileSearchInfo', 'com.huazie.ffs.pojo.search.output.OutputFileSearchInfo', 1, NOW(), '文件搜索服务')
+VALUES ('FLEA_CLIENT_FILE_SEARCH', 'http://localhost:8088/fleafs', 'search', 'FLEA_SERVICE_FILE_SEARCH', 'post', 'application/xml', 'com.huazie.ffs.pojo.search.input.InputFileSearchInfo', 'com.huazie.ffs.pojo.search.output.OutputFileSearchInfo', 1, NOW(), '文件搜索服务')
 ON DUPLICATE KEY UPDATE `resource_url` = VALUES(`resource_url`), `resource_code` = VALUES(`resource_code`), `service_code` = VALUES(`service_code`), `request_mode` = VALUES(`request_mode`), `media_type` = VALUES(`media_type`), `client_input` = VALUES(`client_input`), `client_output` = VALUES(`client_output`), `state` = VALUES(`state`);
