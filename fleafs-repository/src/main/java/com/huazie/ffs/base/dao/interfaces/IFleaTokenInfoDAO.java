@@ -22,4 +22,16 @@ public interface IFleaTokenInfoDAO extends IAbstractFleaJPADAO<FleaTokenInfo> {
      * @since 1.0.0
      */
     FleaTokenInfo queryValidFleaTokenInfo(String token) throws CommonException;
+
+    /**
+     * 以行级排他锁查询有效的Flea鉴权信息，须在事务内调用
+     * <p> 同一令牌的并发请求会在该记录上串行，后到者读到的是前者作废之后的数据，
+     * 从而避免一枚令牌被并发使用多次。
+     *
+     * @param token 鉴权token
+     * @return Flea鉴权信息，不存在、已作废或不在生效期内时返回null
+     * @throws CommonException 通用异常
+     * @since 1.0.0
+     */
+    FleaTokenInfo lockValidFleaTokenInfo(String token) throws CommonException;
 }

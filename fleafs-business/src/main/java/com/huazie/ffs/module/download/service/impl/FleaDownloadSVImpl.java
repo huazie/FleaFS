@@ -149,9 +149,8 @@ public class FleaDownloadSVImpl implements IFleaDownloadSV, IFleaFileCategoryLoc
         Object obj = new Object() {};
         LOGGER.debug1(obj, "文件下载，token = {}", FleaFSUtils.maskToken(token));
 
-        // 根据token查询有效的Flea鉴权信息
-        FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.queryValidFleaTokenInfo(token);
-        FleaFSCheck.checkFleaTokenInfo(fleaTokenInfo, token);
+        // 校验并消费token对应的鉴权信息【令牌一次性使用，且只认签发时的操作类型】
+        FleaTokenInfo fleaTokenInfo = fleaTokenInfoSV.consumeValidFleaTokenInfo(token, getOperateType());
 
         // 获取文件信息
         String fileId = fleaTokenInfo.getFileId();
@@ -171,9 +170,6 @@ public class FleaDownloadSVImpl implements IFleaDownloadSV, IFleaFileCategoryLoc
 
         // 将文件添加到文件上下文中【框架在响应输出阶段才读取该文件，此处不可提前清理】
         FleaJerseyManager.getManager().addFileDataBodyPart(tempFile);
-
-        // 失效Flea鉴权信息（下载token一次性使用）
-        expireFleaTokenInfo(fleaTokenInfo);
 
         OutputFileDownloadInfo output = new OutputFileDownloadInfo();
         output.setUploadAcctId(StringUtils.valueOf(fileInfo.getUserId()));
@@ -300,11 +296,6 @@ public class FleaDownloadSVImpl implements IFleaDownloadSV, IFleaFileCategoryLoc
     private String sanitizeFileName(String fileName) {
         if (StringUtils.isBlank(fileName)) return "download";
         return fileName.replaceAll("[/\\\\:*?\"<>|]", "_");
-    }
-
-    private void expireFleaTokenInfo(FleaTokenInfo fleaTokenInfo) {
-        fleaTokenInfo.setExpiryDate(DateUtils.getCurrentTime());
-        fleaTokenInfoSV.update(fleaTokenInfo);
     }
 
     @Override
