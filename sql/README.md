@@ -31,7 +31,7 @@ source sql/03_fleafs_sharding_init.sql;
 source sql/04_fleafsconfig_init.sql;
 ```
 
-> `03` 建 1024 张表，耗时约几十秒属正常；结尾两条 `SELECT` 是自检结果，见下。
+> `03` 建 1024 张表，耗时数十秒到数分钟都属正常（本机 MySQL 5.5.38 / Windows 实测约 3 分钟）；结尾两条 `SELECT` 是自检结果，见下。
 
 ## 框架库前置
 
@@ -43,6 +43,16 @@ mysql -uroot -p --default-character-set=utf8 fleaauth     < flea-framework/flea-
 ```
 
 授权数据（系统账号、用户组等）是类目级授权校验的前提，`AUTH_CHECK_MODE` 非 0 时必须有对应数据，否则请求被拦截。
+
+## 服务端地址
+
+FleaFS 是打成 war 部署在容器里的，端口由容器决定，仓库内唯一的地址配置是 `flea_jersey_res_client.resource_url`（`sql/04_fleafsconfig_init.sql`，脚本按 `http://localhost:8088/fleafs` 写）。换端口或域名改那 10 行后重跑 `04`（`ON DUPLICATE KEY UPDATE` 会覆盖），再清理 Flea 缓存或重启应用生效；已有环境也可只更新库里的值：
+
+```sql
+UPDATE `fleafsconfig`.`flea_jersey_res_client`
+   SET `resource_url` = 'http://localhost:8088/fleafs'
+ WHERE `resource_url` <> 'http://localhost:8088/fleafs';
+```
 
 ## 分片规则
 
@@ -64,10 +74,11 @@ SELECT TABLE_SCHEMA, COUNT(*) AS tables_count
    AND TABLE_NAME REGEXP BINARY '_[0-9a-f]{2}$'
  GROUP BY TABLE_SCHEMA;
 
--- 应为 0 行：大写后缀是旧脚本残留，Linux 下运行期取不到
+-- 应为 0 行：凡不以「_ + 两位小写十六进制」结尾的都是残留；旧脚本的 HEX() 产出大写后缀，Linux 下运行期取不到。
+-- 不要写成 REGEXP '_[0-9A-F]{2}$'——字符类里的 0-9 会连纯数字后缀（如 _03）一起匹配，把正常分表误报成残留。
 SELECT TABLE_SCHEMA, TABLE_NAME FROM information_schema.TABLES
  WHERE TABLE_SCHEMA IN ('fleafs1','fleafs2','fleafs3','fleafs4')
-   AND TABLE_NAME REGEXP BINARY '_[0-9A-F]{2}$';
+   AND TABLE_NAME NOT REGEXP BINARY '_[0-9a-f]{2}$';
 
 -- 种子数据就位即可验证上传链路
 SELECT category_id, category_code, encrypt_type, max_file_size, operation_state FROM fleafs.flea_file_category;

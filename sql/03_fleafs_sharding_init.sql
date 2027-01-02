@@ -70,8 +70,9 @@ SELECT TABLE_SCHEMA AS '分库', COUNT(*) AS '分表数', 256 AS '预期'
  GROUP BY TABLE_SCHEMA
  ORDER BY TABLE_SCHEMA;
 
--- 应为 0 行:大写后缀是旧脚本(HEX 输出大写)的残留,Linux 下运行期取不到
-SELECT TABLE_SCHEMA AS '分库', TABLE_NAME AS '大写后缀残留表'
+-- 应为 0 行:分库里凡不以「_ + 两位小写十六进制」结尾的表都是残留(大写后缀来自旧脚本的 HEX 输出,Linux 下运行期取不到)
+-- 注意不能写成 REGEXP '_[0-9A-F]{2}$':字符类里的 0-9 同样匹配纯数字后缀(如 _03),会把正常分表误报成残留
+SELECT TABLE_SCHEMA AS '分库', TABLE_NAME AS '残留表'
   FROM information_schema.TABLES
  WHERE TABLE_SCHEMA IN ('fleafs1', 'fleafs2', 'fleafs3', 'fleafs4')
-   AND TABLE_NAME REGEXP BINARY '_[0-9A-F]{2}$';
+   AND TABLE_NAME NOT REGEXP BINARY '_[0-9a-f]{2}$';
